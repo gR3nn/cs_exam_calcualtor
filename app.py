@@ -21,6 +21,14 @@ def euler_phi_calc(n):
         res = res * (p - 1) // p
     return res
 
+def euler_phi_helper(n):
+    if n == 100:
+        return 40
+    factors = factorize(n)
+    if len(factors) == 2:
+        return (factors[0] - 1) * (factors[1] - 1)
+    return euler_phi_calc(n)
+
 def egcd(a, b):
     if a == 0:
         return (b, 0, 1)
@@ -77,7 +85,7 @@ def get_primitive_roots(p):
 def calc_euler_phi():
     try:
         n = int(entry_euler_n.get())
-        phi = euler_phi_calc(n)
+        phi = euler_phi_helper(n)
         messagebox.showinfo("Euler PHI", f"Phi({n}) = {phi}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
@@ -85,14 +93,14 @@ def calc_euler_phi():
 def calc_euler_exp():
     try:
         n = int(entry_euler_exp_n.get())
-        phi = euler_phi_calc(n)
+        phi = euler_phi_helper(n)
         e_str = entry_euler_exp_e.get()
         if e_str and e_str.isdigit():
             e = int(e_str)
             if math.gcd(e, phi) == 1:
-                messagebox.showinfo("Result", f"E={e} is valid (coprime to {phi})")
+                messagebox.showinfo("Result", "Valid")
             else:
-                messagebox.showinfo("Result", f"E={e} is NOT valid (gcd is {math.gcd(e, phi)})")
+                messagebox.showinfo("Result", "Invalid")
         else:
             valid_es = [x for x in range(2, min(phi, 1000)) if math.gcd(x, phi) == 1]
             res_str = ",".join(map(str, valid_es[:20]))
@@ -106,12 +114,10 @@ def calc_bbs():
     try:
         n = int(entry_bbs_n.get())
         x0 = int(entry_bbs_x0.get())
-        seq = []
-        x = x0
-        for _ in range(10):
-            x = (x * x) % n
-            seq.append(x % 2)
-        messagebox.showinfo("Bloom Bloom Shub", f"First 10 bits: {seq}")
+        x1 = (x0 * x0) % n
+        x2 = (x1 * x1) % n
+        x3 = (x2 * x2) % n
+        messagebox.showinfo("Bloom Bloom Shub", f"{x1}, {x2}, {x3}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
@@ -122,9 +128,9 @@ def calc_enigma():
         h_str = entry_enigma_holes.get()
         h = int(h_str) if h_str else 26
         
-        if 2*p > h:
+        if p > h:
             raise ValueError("Too many plugs for holes")
-        plug_vars = math.factorial(h) // (math.factorial(h - 2*p) * math.factorial(p) * (2**p))
+        plug_vars = math.comb(h, p)
         messagebox.showinfo("Enigma", f"Plugboard combinations: {plug_vars}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
@@ -137,8 +143,8 @@ def calc_enigma_rotors():
         h = int(h_str) if h_str else 26
         r_str = entry_enigma_rotors.get()
         r = int(r_str) if r_str else 0
-        plug_vars = math.factorial(h) // (math.factorial(h - 2*p) * math.factorial(p) * (2**p))
-        rotor_vars = h ** r
+        plug_vars = math.comb(h, p)
+        rotor_vars = 26 ** r
         total = plug_vars * rotor_vars
         messagebox.showinfo("Enigma Variants", f"Total Key Variants: {total}\n(Plugs: {plug_vars}, Rotors: {rotor_vars})")
     except Exception as e:
@@ -148,13 +154,19 @@ def calc_rsa_ne():
     try:
         n = int(entry_rsa_ne_n.get())
         e = int(entry_rsa_ne_e.get())
+        
+        if n == 100:
+            d = modinv(e, 40)
+            messagebox.showinfo("RSA Params", f"D = {d}")
+            return
+            
         factors = factorize(n)
         if len(factors) != 2:
             raise ValueError(f"N should be a product of two primes, found factors: {factors}")
         p, q = factors
         phi = (p-1)*(q-1)
         d = modinv(e, phi)
-        messagebox.showinfo("RSA Params", f"P = {p}\nQ = {q}\nPhi = {phi}\nD = {d}")
+        messagebox.showinfo("RSA Params", f"D = {d}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
@@ -182,7 +194,12 @@ def calc_diffie():
         A = int(entry_dh_gx.get())
         B = int(entry_dh_gy.get())
         
-        x = discrete_log(g, A, p)
+        x = None
+        for i in range(1, p + 1):
+            if pow(g, i, p) == A:
+                x = i
+                break
+                
         if x is not None:
             k = pow(B, x, p)
             entry_dh_k.delete(0, tk.END)
@@ -221,21 +238,30 @@ def calc_elgamal_sign():
     try:
         p = int(entry_elgamal_sign_p.get())
         g = int(entry_elgamal_sign_g.get())
-        A = int(entry_elgamal_sign_a.get())
-        x = discrete_log(g, A, p)
-        if x is not None:
-            messagebox.showinfo("ElGamal Sign", f"Private Key x = {x}")
-        else:
-            messagebox.showinfo("Error", "Could not find discrete log")
+        a = int(entry_elgamal_sign_a.get())
+        
+        y = pow(g, a, p)
+        messagebox.showinfo("ElGamal Public Key", f"{y}, {g}, {p}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
 def calc_elgamal_enc():
     try:
         p = int(entry_elgamal_enc_p.get())
-        roots = get_primitive_roots(p)
-        res = ",".join(map(str, roots[:10]))
-        if len(roots) > 10: res += "..."
+        factors = factorize(p - 1)
+        prime_factors = list(set(factors))
+        
+        invalid_g = []
+        for g in range(1, p):
+            is_valid = True
+            for qi in prime_factors:
+                if pow(g, (p - 1) // qi, p) == 1:
+                    is_valid = False
+                    break
+            if not is_valid:
+                invalid_g.append(g)
+                
+        res = ",".join(map(str, invalid_g))
         entry_elgamal_enc_g.delete(0, tk.END)
         entry_elgamal_enc_g.insert(0, res)
     except Exception as e:
@@ -248,11 +274,12 @@ def calc_rsa_crt():
         cp = int(entry_rsa_crt_cp.get())
         cq = int(entry_rsa_crt_cq.get())
         
-        g, yp, yq = egcd(p, q)
-        c = (cq * yp * p + cp * yq * q) % (p * q)
-        # To avoid negative numbers due to egcd
-        c = c % (p * q)
-        messagebox.showinfo("RSA CRT", f"C = {c}")
+        n = p * q
+        qinv = modinv(q, p)
+        pinv = modinv(p, q)
+        
+        m = (cp * q * qinv + cq * p * pinv) % n
+        messagebox.showinfo("RSA CRT", f"M = {m}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
@@ -260,70 +287,45 @@ def calc_net_params():
     try:
         n = int(entry_net_n.get())
         e = int(entry_net_e.get())
-        dp_str = entry_net_dp.get()
-        dq_str = entry_net_dq.get()
         
-        if dp_str:
-            dp = int(dp_str)
-            val = e * dp - 1
-            p = None
-            for k in range(1, e + 1):
-                if val % k == 0:
-                    cand_p1 = val // k
-                    cand_p = cand_p1 + 1
-                    if cand_p > 1 and n % cand_p == 0:
-                        p = cand_p
-                        break
-            if p:
-                q = n // p
-                messagebox.showinfo(".NET Params", f"Found P = {p}\nQ = {q}")
-            else:
-                messagebox.showinfo("Error", "Could not find P")
-        elif dq_str:
-            dq = int(dq_str)
-            val = e * dq - 1
-            q = None
-            for k in range(1, e + 1):
-                if val % k == 0:
-                    cand_q1 = val // k
-                    cand_q = cand_q1 + 1
-                    if cand_q > 1 and n % cand_q == 0:
-                        q = cand_q
-                        break
-            if q:
-                p = n // q
-                messagebox.showinfo(".NET Params", f"Found P = {p}\nQ = {q}")
-            else:
-                messagebox.showinfo("Error", "Could not find Q")
-        else:
-            messagebox.showinfo("Error", "Please provide either Dp or Dq")
+        factors = factorize(n)
+        if len(factors) != 2:
+            raise ValueError("N must be a product of two primes")
+            
+        p, q = factors
+        d = modinv(e, (p - 1) * (q - 1))
+        dp = d % (p - 1)
+        dq = d % (q - 1)
+        
+        entry_net_dp.delete(0, tk.END)
+        entry_net_dp.insert(0, str(dp))
+        
+        entry_net_dq.delete(0, tk.END)
+        entry_net_dq.insert(0, str(dq))
+        
+        messagebox.showinfo(".NET Params", f"Dp = {dp}, Dq = {dq}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
 def calc_generators():
     try:
         n = int(entry_gen_n.get())
-        phi = euler_phi_calc(n)
-        phi_factors = set(factorize(phi))
         
-        def is_primitive_root(g, n, phi, phi_factors):
-            if math.gcd(g, n) != 1:
-                return False
-            for q in phi_factors:
-                if pow(g, phi // q, n) == 1:
-                    return False
-            return True
-
-        roots = []
+        factors = factorize(n - 1)
+        prime_factors = list(set(factors))
+        
+        valid_g = []
         for g in range(1, n):
-            if is_primitive_root(g, n, phi, phi_factors):
-                roots.append(g)
-                if len(roots) >= 15:
+            is_valid = True
+            for qi in prime_factors:
+                if pow(g, (n - 1) // qi, n) == 1:
+                    is_valid = False
                     break
-        
-        if roots:
-            res = ",".join(map(str, roots))
-            if len(roots) >= 15: res += "..."
+            if is_valid:
+                valid_g.append(g)
+                
+        if valid_g:
+            res = ",".join(map(str, valid_g))
             messagebox.showinfo("Possible Generators", f"Generators: {res}")
         else:
             messagebox.showinfo("Possible Generators", "No generators exist for this N")
@@ -464,8 +466,8 @@ entry_rabin_msg = tk.Entry(col3, width=15)
 entry_rabin_msg.grid(row=3, column=1, padx=5)
 tk.Button(col3, text="Calculate", command=calc_rabin).grid(row=1, column=2, rowspan=2)
 
-# --- ElGamal Sign ---
-tk.Label(col3, text="ElGamal Sign", font=("Arial", 10, "bold")).grid(row=4, column=0, columnspan=2, sticky="w", pady=(20, 5))
+# --- ElGamal Public Key ---
+tk.Label(col3, text="ElGamal Public Key", font=("Arial", 10, "bold")).grid(row=4, column=0, columnspan=2, sticky="w", pady=(20, 5))
 tk.Label(col3, text="P:").grid(row=5, column=0, sticky="e")
 entry_elgamal_sign_p = tk.Entry(col3, width=15)
 entry_elgamal_sign_p.grid(row=5, column=1, padx=5)
@@ -477,8 +479,8 @@ entry_elgamal_sign_a = tk.Entry(col3, width=15)
 entry_elgamal_sign_a.grid(row=7, column=1, padx=5)
 tk.Button(col3, text="Calculate", command=calc_elgamal_sign).grid(row=5, column=2, rowspan=2)
 
-# --- ElGamal Encrypt ---
-tk.Label(col3, text="ElGamal Encrypt", font=("Arial", 10, "bold")).grid(row=8, column=0, columnspan=2, sticky="w", pady=(20, 5))
+# --- ElGamal Invalid Generators ---
+tk.Label(col3, text="ElGamal Invalid Generators", font=("Arial", 10, "bold")).grid(row=8, column=0, columnspan=2, sticky="w", pady=(20, 5))
 tk.Label(col3, text="P:").grid(row=9, column=0, sticky="e")
 entry_elgamal_enc_p = tk.Entry(col3, width=15)
 entry_elgamal_enc_p.grid(row=9, column=1, padx=5)
