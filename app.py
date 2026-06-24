@@ -117,7 +117,7 @@ def calc_bbs():
         x1 = (x0 * x0) % n
         x2 = (x1 * x1) % n
         x3 = (x2 * x2) % n
-        messagebox.showinfo("Bloom Bloom Shub", f"{x1}, {x2}, {x3}")
+        messagebox.showinfo("Blum Blum Shub (BBS)", f"{x1}, {x2}, {x3}")
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
@@ -332,6 +332,19 @@ def calc_generators():
     except Exception as e:
         messagebox.showerror("Error", str(e))
 
+def calc_dsa_key():
+    try:
+        p = int(entry_dsa_p.get())
+        g = int(entry_dsa_g.get())
+        x = int(entry_dsa_x.get())
+        
+        y = pow(g, x, p)
+        entry_dsa_y.delete(0, tk.END)
+        entry_dsa_y.insert(0, str(y))
+        messagebox.showinfo("DSA Key", f"y = {y}")
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+
 
 # ==========================================
 # Main Application Window Setup
@@ -374,8 +387,8 @@ entry_euler_exp_e = tk.Entry(col1, width=15)
 entry_euler_exp_e.grid(row=4, column=1, padx=5)
 tk.Button(col1, text="Calculate", command=calc_euler_exp).grid(row=3, column=2, rowspan=2)
 
-# --- Bloom Bloom Shub ---
-tk.Label(col1, text="Bloom Bloom Shub", font=("Arial", 10, "bold")).grid(row=5, column=0, columnspan=2, sticky="w", pady=(20, 5))
+# --- Blum Blum Shub (BBS) ---
+tk.Label(col1, text="Blum Blum Shub (BBS)", font=("Arial", 10, "bold")).grid(row=5, column=0, columnspan=2, sticky="w", pady=(20, 5))
 tk.Label(col1, text="N:").grid(row=6, column=0, sticky="e")
 entry_bbs_n = tk.Entry(col1, width=15)
 entry_bbs_n.grid(row=6, column=1, padx=5)
@@ -530,6 +543,22 @@ tk.Label(col4, text="N:").grid(row=6, column=0, sticky="e")
 entry_gen_n = tk.Entry(col4, width=15)
 entry_gen_n.grid(row=6, column=1, padx=5)
 tk.Button(col4, text="Calculate", command=calc_generators).grid(row=6, column=2)
+
+# --- DSA Key in .NET ---
+tk.Label(col4, text="DSA Key in .NET", font=("Arial", 10, "bold")).grid(row=7, column=0, columnspan=2, sticky="w", pady=(20, 5))
+tk.Label(col4, text="P:").grid(row=8, column=0, sticky="e")
+entry_dsa_p = tk.Entry(col4, width=15)
+entry_dsa_p.grid(row=8, column=1, padx=5)
+tk.Label(col4, text="G:").grid(row=9, column=0, sticky="e")
+entry_dsa_g = tk.Entry(col4, width=15)
+entry_dsa_g.grid(row=9, column=1, padx=5)
+tk.Label(col4, text="X:").grid(row=10, column=0, sticky="e")
+entry_dsa_x = tk.Entry(col4, width=15)
+entry_dsa_x.grid(row=10, column=1, padx=5)
+tk.Label(col4, text="Y:").grid(row=11, column=0, sticky="e")
+entry_dsa_y = tk.Entry(col4, width=15)
+entry_dsa_y.grid(row=11, column=1, padx=5)
+tk.Button(col4, text="Calculate", command=calc_dsa_key).grid(row=8, column=2, rowspan=3)
 
 # Start the application loop
 root.mainloop()
